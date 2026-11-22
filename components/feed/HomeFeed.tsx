@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, Sparkles, Code2, Trophy, ArrowRight, Layers } from "lucide-react";
 import WorldSwitcher from "../ui/WorldSwitcher";
@@ -21,11 +21,16 @@ const SUB_FILTERS: Record<string, string[]> = {
 export const HomeFeed: React.FC<HomeFeedProps> = ({ initialThoughts }) => {
   const { activeWorld, setActiveWorld } = useActiveWorld();
   const [subFilter, setSubFilter] = useState<string>("All");
+  const [posts, setPosts] = useState<SwitchPost[]>(initialThoughts);
+
+  useEffect(() => {
+    setPosts(initialThoughts);
+  }, [initialThoughts]);
 
   const activeWorldMeta =
     WORLD_DEFINITIONS.find((w) => w.id.toLowerCase() === activeWorld.toLowerCase()) || WORLD_DEFINITIONS[0];
 
-  const filteredPosts = initialThoughts.filter((post) => {
+  const filteredPosts = posts.filter((post) => {
     if (activeWorld === "All") return true;
     return post.world.toLowerCase() === activeWorld.toLowerCase();
   });
@@ -145,7 +150,12 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({ initialThoughts }) => {
           <div key={activeWorld} className="space-y-6">
             {filteredPosts.map((thought, index) => (
               <FeedItem key={thought._id} index={index}>
-                <Card thought={thought} />
+                <Card
+                  thought={thought}
+                  onDelete={(deletedId) => {
+                    setPosts((prev) => prev.filter((p) => (p._id || p.id) !== deletedId));
+                  }}
+                />
               </FeedItem>
             ))}
           </div>

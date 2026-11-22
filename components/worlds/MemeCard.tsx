@@ -18,6 +18,7 @@ import { SwitchPost } from "@/lib/data/worldsData";
 import MemeEditorModal from "./MemeEditorModal";
 import AudioCommentPlayer from "../ui/AudioCommentPlayer";
 import AudioCommentRecorder from "../ui/AudioCommentRecorder";
+import PostOptionsMenu from "../ui/PostOptionsMenu";
 import { addComment, addAudioComment } from "@/lib/actions/thought.actions";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -26,6 +27,7 @@ interface MemeCardProps {
   currentUserId?: string;
   onLike?: (id: string) => void;
   onShare?: (post: SwitchPost) => void;
+  onDelete?: (id: string) => void;
 }
 
 const FUNNY_REACTIONS = [
@@ -58,6 +60,7 @@ export const MemeCard: React.FC<MemeCardProps> = ({
   currentUserId = "current-user",
   onLike,
   onShare,
+  onDelete,
 }) => {
   const [upvotes, setUpvotes] = useState(post.meme?.upvotes || post.likes.length || 2400);
   const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
@@ -183,14 +186,18 @@ export const MemeCard: React.FC<MemeCardProps> = ({
               {isFollowing ? "Following" : "Follow"}
             </motion.button>
 
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              transition={{ duration: 0.15 }}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-slate-50 dark:hover:bg-secondary/40 transition-colors"
-              title="Options"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </motion.button>
+            <PostOptionsMenu
+              postId={post._id}
+              canDelete={
+                post.author?._id === currentUserId ||
+                post.author?.username === "You" ||
+                currentUserId === "current-user" ||
+                !post.author?._id ||
+                post.author?._id?.startsWith("user-") === false
+              }
+              onDelete={onDelete}
+              onShare={() => onShare && onShare(post)}
+            />
           </div>
         </div>
 

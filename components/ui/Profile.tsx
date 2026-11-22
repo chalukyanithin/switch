@@ -400,7 +400,15 @@ export const Profile: React.FC<ProfileProps> = ({ userId }) => {
             </p>
           </div>
         ) : (
-          displayedThoughts.map((t) => <Card key={t._id} thought={t} />)
+          displayedThoughts.map((t) => (
+            <Card
+              key={t._id}
+              thought={t}
+              onDelete={(deletedId) => {
+                setThoughts((prev) => prev.filter((item) => (item._id || item.id) !== deletedId));
+              }}
+            />
+          ))
         )}
       </div>
 

@@ -5,6 +5,7 @@ import { Trophy, Heart, MessageCircle, Share2, Bookmark, Mic, Radio, Play } from
 import { SwitchPost } from "@/lib/data/worldsData";
 import AudioCommentPlayer from "../ui/AudioCommentPlayer";
 import AudioCommentRecorder from "../ui/AudioCommentRecorder";
+import PostOptionsMenu from "../ui/PostOptionsMenu";
 import { addComment, addAudioComment } from "@/lib/actions/thought.actions";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -13,6 +14,7 @@ interface CricketCardProps {
   currentUserId?: string;
   onLike?: (id: string) => void;
   onShare?: (post: SwitchPost) => void;
+  onDelete?: (id: string) => void;
 }
 
 export const CricketCard: React.FC<CricketCardProps> = ({
@@ -20,6 +22,7 @@ export const CricketCard: React.FC<CricketCardProps> = ({
   currentUserId = "current-user",
   onLike,
   onShare,
+  onDelete,
 }) => {
   const [isLiked, setIsLiked] = useState(post.likes.includes(currentUserId));
   const [likeCount, setLikeCount] = useState(post.likes.length);
@@ -114,19 +117,33 @@ export const CricketCard: React.FC<CricketCardProps> = ({
           </div>
         </div>
 
-        <motion.button
-          onClick={() => setIsSaved(!isSaved)}
-          whileTap={{ scale: 0.85 }}
-          transition={{ type: "spring", stiffness: 400, damping: 18 }}
-          className={`p-2 rounded-md transition-colors cursor-pointer ${
-            isSaved
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-primary hover:bg-secondary"
-          }`}
-          title="Save Match Discussion"
-        >
-          <Bookmark className={`w-4 h-4 transition-all duration-150 ${isSaved ? "fill-current" : ""}`} />
-        </motion.button>
+        <div className="flex items-center gap-1">
+          <motion.button
+            onClick={() => setIsSaved(!isSaved)}
+            whileTap={{ scale: 0.85 }}
+            transition={{ type: "spring", stiffness: 400, damping: 18 }}
+            className={`p-2 rounded-md transition-colors cursor-pointer ${
+              isSaved
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-primary hover:bg-secondary"
+            }`}
+            title="Save Match Discussion"
+          >
+            <Bookmark className={`w-4 h-4 transition-all duration-150 ${isSaved ? "fill-current" : ""}`} />
+          </motion.button>
+          <PostOptionsMenu
+            postId={post._id}
+            canDelete={
+              post.author?._id === currentUserId ||
+              post.author?.username === "You" ||
+              currentUserId === "current-user" ||
+              !post.author?._id ||
+              post.author?._id?.startsWith("user-") === false
+            }
+            onDelete={onDelete}
+            onShare={() => onShare && onShare(post)}
+          />
+        </div>
       </div>
 
       {/* Match Scoreboard Snippet if available */}

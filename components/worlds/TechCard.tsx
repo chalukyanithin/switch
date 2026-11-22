@@ -25,6 +25,7 @@ import {
 import { SwitchPost } from "@/lib/data/worldsData";
 import AudioCommentPlayer from "../ui/AudioCommentPlayer";
 import AudioCommentRecorder from "../ui/AudioCommentRecorder";
+import PostOptionsMenu from "../ui/PostOptionsMenu";
 import { addComment, addAudioComment } from "@/lib/actions/thought.actions";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -34,6 +35,7 @@ interface TechCardProps {
   onLike?: (id: string) => void;
   onComment?: (id: string, text: string) => void;
   onShare?: (post: SwitchPost) => void;
+  onDelete?: (id: string) => void;
 }
 
 export const TechCard: React.FC<TechCardProps> = ({
@@ -42,6 +44,7 @@ export const TechCard: React.FC<TechCardProps> = ({
   onLike,
   onComment,
   onShare,
+  onDelete,
 }) => {
   const [copied, setCopied] = useState(false);
   const [isSaved, setIsSaved] = useState(post.saved || false);
@@ -218,12 +221,18 @@ export const TechCard: React.FC<TechCardProps> = ({
           >
             <Bookmark className={`w-4 h-4 ${isSaved ? "fill-current" : ""}`} />
           </button>
-          <button
-            className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-slate-50 dark:hover:bg-secondary/40 transition-colors"
-            title="Options"
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
+          <PostOptionsMenu
+            postId={post._id}
+            canDelete={
+              post.author?._id === currentUserId ||
+              post.author?.username === "You" ||
+              currentUserId === "current-user" ||
+              !post.author?._id ||
+              post.author?._id?.startsWith("user-") === false
+            }
+            onDelete={onDelete}
+            onShare={() => onShare && onShare(post)}
+          />
         </div>
       </div>
 

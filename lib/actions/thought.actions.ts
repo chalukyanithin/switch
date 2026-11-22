@@ -334,7 +334,7 @@ export async function addComment(thoughtId: string, userId: string, text: string
       if (c) createdCommentId = c.id;
       try {
         revalidatePath("/");
-      } catch {}
+      } catch { }
     }
   } catch (error) {
     console.warn("addComment fallback:", error);
@@ -404,4 +404,40 @@ export async function remixMeme(params: {
       layers: params.layers,
     },
   });
+}
+
+export async function deleteThought(postId: string) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    // Cascading child cleanup
+    await supabase.from("post_media").delete().eq("post_id", postId);
+    await supabase.from("comments").delete().eq("post_id", postId);
+    await supabase.from("reactions").delete().eq("post_id", postId);
+
+    let query = supabase.from("posts").delete().eq("id", postId);
+    if (user?.id) {
+      query = query.eq("user_id", user.id);
+    }
+    const { error } = await query;
+    if (error) {
+      console.warn("deleteThought Supabase warning:", error);
+    }
+  } catch (err) {
+    console.warn("deleteThought Supabase error:", err);
+  }
+
+  // Remove from runtime memory cache
+  memoryPosts = memoryPosts.filter((p) => p._id !== postId && (p as any).id !== postId);
+
+  try {
+    revalidatePath("/");
+    revalidatePath("/explore");
+    revalidatePath("/profile");
+  } catch {
+    // no-op in non-page context
+  }
+
+  return { success: true };
 }

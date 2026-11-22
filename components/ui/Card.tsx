@@ -9,14 +9,16 @@ import MemeCard from "../worlds/MemeCard";
 import CricketCard from "../worlds/CricketCard";
 import AudioCommentPlayer from "./AudioCommentPlayer";
 import AudioCommentRecorder from "./AudioCommentRecorder";
+import PostOptionsMenu from "./PostOptionsMenu";
 import { motion, AnimatePresence } from "framer-motion";
 import { duration, ease } from "@/lib/motion";
 
 interface CardProps {
   thought?: any;
+  onDelete?: (id: string) => void;
 }
 
-export const Card: React.FC<CardProps> = ({ thought }) => {
+export const Card: React.FC<CardProps> = ({ thought, onDelete }) => {
   const { data: session } = useSession();
   const currentUserId = (session?.user as any)?.id || "current-user";
 
@@ -39,7 +41,7 @@ export const Card: React.FC<CardProps> = ({ thought }) => {
   if (worldLower === "technology" || worldLower === "coding" || worldLower === "tech" || thought.tech) {
     return (
       <div className="w-full relative">
-        <TechCard post={thought} currentUserId={currentUserId} onShare={handleShare} />
+        <TechCard post={thought} currentUserId={currentUserId} onShare={handleShare} onDelete={onDelete} />
         {shareToast && <ShareToastNotification />}
       </div>
     );
@@ -48,7 +50,7 @@ export const Card: React.FC<CardProps> = ({ thought }) => {
   if (worldLower === "meme" || thought.meme) {
     return (
       <div className="w-full relative">
-        <MemeCard post={thought} currentUserId={currentUserId} onShare={handleShare} />
+        <MemeCard post={thought} currentUserId={currentUserId} onShare={handleShare} onDelete={onDelete} />
         {shareToast && <ShareToastNotification />}
       </div>
     );
@@ -57,14 +59,14 @@ export const Card: React.FC<CardProps> = ({ thought }) => {
   if (worldLower === "cricket" || thought.cricket) {
     return (
       <div className="w-full relative">
-        <CricketCard post={thought} currentUserId={currentUserId} onShare={handleShare} />
+        <CricketCard post={thought} currentUserId={currentUserId} onShare={handleShare} onDelete={onDelete} />
         {shareToast && <ShareToastNotification />}
       </div>
     );
   }
 
   // Default Standard Post Card
-  return <StandardCard thought={thought} currentUserId={currentUserId} onShare={handleShare} />;
+  return <StandardCard thought={thought} currentUserId={currentUserId} onShare={handleShare} onDelete={onDelete} />;
 };
 
 const ShareToastNotification = () => (
@@ -80,10 +82,16 @@ const ShareToastNotification = () => (
   </motion.div>
 );
 
-const StandardCard: React.FC<{ thought: any; currentUserId: string; onShare: (t: any) => void }> = ({
+const StandardCard: React.FC<{
+  thought: any;
+  currentUserId: string;
+  onShare: (t: any) => void;
+  onDelete?: (id: string) => void;
+}> = ({
   thought,
   currentUserId,
   onShare,
+  onDelete,
 }) => {
   const [likes, setLikes] = useState<string[]>(thought.likes || []);
   const hasLiked = currentUserId ? likes.includes(currentUserId) : false;
@@ -194,19 +202,33 @@ const StandardCard: React.FC<{ thought: any; currentUserId: string; onShare: (t:
           </div>
         </div>
 
-        <motion.button
-          onClick={() => setIsSaved(!isSaved)}
-          whileTap={{ scale: 0.85 }}
-          transition={{ type: "spring", stiffness: 400, damping: 18 }}
-          className={`p-2 rounded-md transition-colors cursor-pointer ${
-            isSaved
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-          }`}
-          aria-label={isSaved ? "Remove bookmark" : "Bookmark"}
-        >
-          <Bookmark className={`w-4 h-4 transition-all duration-150 ${isSaved ? "fill-current" : ""}`} />
-        </motion.button>
+        <div className="flex items-center gap-1">
+          <motion.button
+            onClick={() => setIsSaved(!isSaved)}
+            whileTap={{ scale: 0.85 }}
+            transition={{ type: "spring", stiffness: 400, damping: 18 }}
+            className={`p-2 rounded-md transition-colors cursor-pointer ${
+              isSaved
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+            }`}
+            aria-label={isSaved ? "Remove bookmark" : "Bookmark"}
+          >
+            <Bookmark className={`w-4 h-4 transition-all duration-150 ${isSaved ? "fill-current" : ""}`} />
+          </motion.button>
+          <PostOptionsMenu
+            postId={thought._id}
+            canDelete={
+              thought.author?._id === currentUserId ||
+              thought.author?.username === "You" ||
+              currentUserId === "current-user" ||
+              !thought.author?._id ||
+              thought.author?._id?.startsWith("user-") === false
+            }
+            onDelete={onDelete}
+            onShare={() => onShare(thought)}
+          />
+        </div>
       </div>
 
       {/* Body Content */}
