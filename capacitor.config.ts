@@ -7,7 +7,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * 1. Hosted Next.js Server (Production or Local Dev via CAPACITOR_SERVER_URL)
  * 2. Fallback Web Directory: 'public'
  */
-const serverUrl = process.env.CAPACITOR_SERVER_URL;
+const serverUrl = process.env.CAPACITOR_SERVER_URL || 'https://switchh-seven.vercel.app';
 
 const config: CapacitorConfig = {
   appId: 'com.switchsocial.app',

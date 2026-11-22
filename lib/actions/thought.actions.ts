@@ -13,6 +13,10 @@ import { INITIAL_SWITCH_POSTS, SwitchPost, AudioCommentData, MemeMetadata } from
 // In-memory runtime cache for fallback posts so user actions persist in preview
 let memoryPosts: SwitchPost[] = [...INITIAL_SWITCH_POSTS];
 
+export async function getMemoryPosts(): Promise<SwitchPost[]> {
+  return memoryPosts;
+}
+
 export async function createThought(params: {
   content: string;
   world: string;
@@ -28,19 +32,47 @@ export async function createThought(params: {
   cricket?: any;
 }) {
   let createdPost: any = null;
-  const resolvedAuthorId = params.authorId || params.author || "current-user";
+  let resolvedAuthorId = params.authorId || params.author || "current-user";
+  let resolvedUsername = "You";
+  let resolvedAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&h=300&q=80";
 
   try {
     const supabase = await createClient();
+    const { data: { user: authUser } } = await supabase.auth.getUser();
 
-    // Resolve world ID
+    if (authUser) {
+      resolvedAuthorId = authUser.id;
+      resolvedUsername = authUser.user_metadata?.username || authUser.email?.split("@")[0] || "SwitchUser";
+      resolvedAvatar = authUser.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/adventurer/svg?seed=${authUser.id}`;
+
+      // Ensure profile exists for foreign key constraint
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id, username, avatar_url")
+        .eq("id", authUser.id)
+        .maybeSingle();
+
+      if (!existingProfile) {
+        await supabase.from("profiles").insert({
+          id: authUser.id,
+          username: resolvedUsername,
+          display_name: authUser.user_metadata?.display_name || authUser.user_metadata?.name || resolvedUsername,
+          avatar_url: resolvedAvatar,
+        });
+      } else {
+        resolvedUsername = existingProfile.username;
+        if (existingProfile.avatar_url) resolvedAvatar = existingProfile.avatar_url;
+      }
+    }
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedAuthorId);
+
+    // Resolve world ID by name or slug
     const { data: worldData } = await supabase
       .from("worlds")
       .select("id")
-      .ilike("name", params.world)
+      .or(`slug.ilike.${params.world.toLowerCase()},name.ilike.${params.world}`)
       .maybeSingle();
-
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedAuthorId);
 
     if (worldData && isUuid) {
       const { data: post, error } = await supabase
@@ -77,8 +109,8 @@ export async function createThought(params: {
     createdAt: new Date().toISOString(),
     author: {
       _id: resolvedAuthorId,
-      username: "You",
-      photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&h=300&q=80",
+      username: resolvedUsername,
+      photo: resolvedAvatar,
       bio: "Explorer on Switch.",
     },
     likes: [],
@@ -96,6 +128,7 @@ export async function createThought(params: {
   try {
     revalidatePath("/");
     revalidatePath("/explore");
+    revalidatePath("/profile");
     revalidatePath(`/world/${params.world.toLowerCase()}`);
   } catch {
     // revalidatePath may be a no-op in non-page contexts

@@ -9,6 +9,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { INITIAL_SWITCH_POSTS } from "../data/worldsData";
+import { getMemoryPosts } from "./thought.actions";
 
 const KNOWN_CREATORS: Record<string, any> = {
   "user-elena": {
@@ -171,8 +172,14 @@ export async function getUserProfile(userId: string) {
     createdAt: "2024-01-01T00:00:00.000Z",
   };
 
-  const userThoughts = INITIAL_SWITCH_POSTS.filter(
-    (p) => p.author._id === userId || p.author.username === creator.username
+  const allPosts = await getMemoryPosts();
+  const userThoughts = allPosts.filter(
+    (p) =>
+      p.author._id === userId ||
+      p.author.username === creator.username ||
+      (userId === "current-user" && p.author.username === "You") ||
+      (userId === "current-user" && p.author._id === "current-user") ||
+      (creator.username && p.author.username?.toLowerCase() === creator.username?.toLowerCase())
   );
 
   return {
