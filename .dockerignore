@@ -1,0 +1,31 @@
+# Git
+.git
+.gitignore
+
+# Build outputs & caches
+.next
+out
+dist
+build
+
+# Dependencies
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files
+.env*.local
+.env
+
+# Native Mobile folders
+android
+ios
+
+# IDE & OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.pem
+*.log

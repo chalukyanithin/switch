@@ -5,7 +5,20 @@
 // ==============================================================================
 
 import { NextRequest, NextResponse } from "next/server";
-import { addComment } from "@/lib/actions/thought.actions";
+import { addComment, fetchThoughtById } from "@/lib/actions/thought.actions";
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const thought = await fetchThoughtById(id);
+    return NextResponse.json(thought?.comments || []);
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
 
 export async function POST(
   req: NextRequest,
